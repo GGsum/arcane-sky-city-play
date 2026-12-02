@@ -1,0 +1,28 @@
+name: Deploy browser playtest
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Prepare playable build
+        run: |
+          curl --fail --location --retry 3 https://github.com/GGsum/arcane-sky-city-play/releases/latest/download/Arcane-Sky-City-Web.zip -o web.zip
+          unzip -q web.zip -d site
+          test -s site/index.html
+          test "$(du -sb site | cut -f1)" -lt 1000000000
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
