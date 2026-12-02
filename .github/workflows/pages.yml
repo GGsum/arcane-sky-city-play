@@ -1,8 +1,6 @@
 name: Deploy browser playtest
 on:
   workflow_dispatch:
-  release:
-    types: [published]
 permissions:
   contents: read
   pages: write
@@ -18,8 +16,15 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Prepare playable build
         run: |
-          curl --fail --location --retry 3 https://github.com/GGsum/arcane-sky-city-play/releases/latest/download/Arcane-Sky-City-Web.zip -o web.zip
+          base=https://github.com/GGsum/arcane-sky-city-play/releases/latest/download
+          curl --fail --location --retry 3 "$base/Arcane-Sky-City-Web.zip" -o web.zip
           unzip -q web.zip -d site
+          status=$(curl --silent --show-error --location --retry 3 --write-out '%{http_code}' "$base/Arcane-Sky-City-Web-Fix.zip" -o fix.zip)
+          case "$status" in
+            200) unzip -oq fix.zip -d site ;;
+            404) ;;
+            *) echo "Patch download failed: $status"; exit 1 ;;
+          esac
           test -s site/index.html
           test "$(du -sb site | cut -f1)" -lt 1000000000
       - uses: actions/upload-pages-artifact@v4
